@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Great Coffee Rating App</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Dancing+Script:wght@600&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="phone">
+    <header class="app-header">
+      <div class="cup-icon">☕</div>
+      <h1>The Great Coffee</h1>
+      <p class="subtitle">Rating App</p>
+    </header>
+
+    <main class="coffee-list" id="coffee-list">
+      {% for coffee in coffees %}
+      <div class="coffee-card" data-id="{{ coffee.id }}">
+        <div class="coffee-icon">
+          {% if coffee.icon == 'bean' %}🫘
+          {% elif coffee.icon == 'cold' %}🧊
+          {% elif coffee.icon == 'latte' %}🥛
+          {% else %}☕
+          {% endif %}
+        </div>
+        <div class="coffee-info">
+          <h2>{{ coffee.name }}</h2>
+          <p class="description">{{ coffee.description }}</p>
+          <p class="votes">Votes: <span class="vote-count">{{ coffee.votes }}</span></p>
+        </div>
+        <button class="vote-btn" onclick="vote({{ coffee.id }}, this)" aria-label="Vote for {{ coffee.name }}">
+          <span class="plus">+</span>
+        </button>
+      </div>
+      {% endfor %}
+    </main>
+  </div>
+
+<script>
+async function vote(coffeeId, btn) {
+  // Prevent double-clicks while a request is in flight
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.classList.add('pressed');
+
+  try {
+    const response = await fetch(`/vote/${coffeeId}`, { method: 'POST' });
+    if (!response.ok) throw new Error('Vote failed');
+    const data = await response.json();
+
+    const card = document.querySelector(`.coffee-card[data-id="${coffeeId}"]`);
+    const voteCountEl = card.querySelector('.vote-count');
+    voteCountEl.textContent = data.votes;
+
+    // Small highlight animation on the card + count
+    card.classList.add('just-voted');
+    setTimeout(() => card.classList.remove('just-voted'), 400);
+  } catch (err) {
+    console.error(err);
+    alert('Something went wrong while voting. Please try again.');
+  } finally {
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.classList.remove('pressed');
+    }, 250);
+  }
+}
+</script>
+</body>
+</html>
